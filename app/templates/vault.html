@@ -1,0 +1,339 @@
+{% extends "layout.html" %}
+
+{% block title %}Cofre de Senhas{% endblock %}
+
+{% block content %}
+<style>
+    /* Estilos Premium Específicos do Vault */
+    .vault-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .vault-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .vault-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        border-color: var(--color-primary);
+    }
+
+    .vault-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--color-primary), #60a5fa);
+    }
+
+    .vault-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .service-icon {
+        width: 48px;
+        height: 48px;
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--color-primary);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .vault-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* Badge de Categoria */
+    .category-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        background: var(--bg-body);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+    }
+
+    /* Força da Senha */
+    .strength-meter {
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+        transition: all 0.3s;
+    }
+
+    .strength-bar {
+        height: 100%;
+        width: 0%;
+        transition: width 0.3s, background-color 0.3s;
+    }
+
+    .strength-text {
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+        text-align: right;
+    }
+
+    /* Modal Tweaks */
+    .generate-btn {
+        background: none;
+        border: none;
+        color: var(--color-primary);
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .generate-btn:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>🔐 Cofre de Senhas</h1>
+        <p>Segurança máxima para suas credenciais.</p>
+    </div>
+    <div style="display: flex; gap: 1rem;">
+        <a href="{{ url_for('categories.list_categories') }}" class="btn-secondary">
+            Categorias
+        </a>
+        <button onclick="openVaultModal()" class="btn-primary">
+            + Nova Senha
+        </button>
+    </div>
+</div>
+
+<!-- Área de Senha Revelada (Se houver) -->
+{% if revealed_password %}
+<div class="content-box"
+    style="border-left: 4px solid #10b981; background: rgba(16, 185, 129, 0.05); margin-bottom: 2rem; position: relative;">
+    <button onclick="this.parentElement.style.display='none'"
+        style="position: absolute; top: 1rem; right: 1rem; background:none; border:none; cursor:pointer; font-size:1.2rem;">&times;</button>
+    <h3 style="color: #10b981;">Senha Descriptografada</h3>
+    <p style="margin-bottom: 1rem;">Aqui está a senha para a entrada selecionada. Copie agora.</p>
+
+    <div
+        style="display: flex; gap: 1rem; align-items: center; background: var(--bg-body); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--color-primary); box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);">
+        <input type="text" value="{{ revealed_password }}" id="revealed-pass-text" readonly
+            style="font-family: 'Courier New', monospace; font-size: 1.5rem; letter-spacing: 2px; font-weight: 700; border: none; outline: none; flex-grow: 1; color: var(--color-primary); background: transparent; text-align: center;">
+        <button class="btn-primary" onclick="copyPassword()"
+            style="background-color: var(--color-primary); color: #fff; white-space: nowrap;">
+            Copiar 📋
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Grid de Cartões -->
+<div class="vault-grid">
+    {% if entries %}
+    {% for entry in entries %}
+    <div class="vault-card {% if entry.id == revealed_id %}revealed-active{% endif %}">
+        <div class="vault-header">
+            <div class="service-icon">
+                {{ entry.service_name[0] | upper }}
+            </div>
+            {% if entry.category_name %}
+            <span class="category-badge">{{ entry.category_name }}</span>
+            {% endif %}
+        </div>
+
+        <h3 style="margin-bottom: 0.25rem;">{{ entry.service_name }}</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+            {{ entry.username }}
+        </p>
+
+        <div class="vault-actions">
+            <a href="{{ url_for('vault.list_entries', reveal_id=entry.id) }}" class="btn-secondary"
+                style="font-size: 0.9rem;">
+                👁️ Ver
+            </a>
+            <a href="{{ url_for('vault.delete_entry', entry_id=entry.id) }}" class="btn-delete btn-small"
+                onclick="return confirm('Tem certeza?')" title="Excluir">
+                🗑️
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="content-box" style="grid-column: 1 / -1; text-align: center; padding: 4rem;">
+        <h3>Seu cofre está vazio</h3>
+        <p style="color: var(--text-muted);">Adicione sua primeira senha segura agora mesmo.</p>
+        <button onclick="openVaultModal()" class="btn-primary" style="margin-top: 1rem;">Começar</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Nova Senha -->
+<div id="vaultModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('vaultModal')">&times;</button>
+        <h2>Adicionar Credencial</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Preencha os dados abaixo.</p>
+
+        <form action="{{ url_for('vault.add_entry') }}" method="POST">
+            <!-- Linha 1: Serviço e Categoria -->
+            <div class="form-group-inline">
+                <div class="form-group">
+                    <label>Serviço / Site</label>
+                    <input type="text" name="service_name" placeholder="Ex: Netflix, Gmail..." required>
+                </div>
+                <div class="form-group">
+                    <label>Categoria</label>
+                    <select name="category_id">
+                        <option value="">Sem Categoria</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Usuário -->
+            <div class="form-group">
+                <label>Usuário / E-mail</label>
+                <input type="text" name="username" placeholder="seu@email.com" required>
+            </div>
+
+            <!-- Senha + Gerador -->
+            <div class="form-group">
+                <label style="display: flex; justify-content: space-between;">
+                    Senha
+                    <span class="strength-text" id="strength-text"></span>
+                </label>
+                <div style="position: relative;">
+                    <input type="text" name="password" id="input-password" placeholder="Sua senha secreta" required
+                        oninput="checkStrength(this.value)">
+                    <button type="button" onclick="generatePassword()"
+                        style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.2rem;"
+                        title="Gerar Senha Aleatória">
+                        🎲
+                    </button>
+                </div>
+                <!-- Barra de Força -->
+                <div class="strength-meter">
+                    <div class="strength-bar" id="strength-bar"></div>
+                </div>
+
+                <button type="button" class="generate-btn" onclick="generatePassword()">
+                    ⚡ Gerar Senha Forte e Segura
+                </button>
+            </div>
+
+            <div style="text-align: right; margin-top: 2rem;">
+                <button type="button" onclick="closeModal('vaultModal')" class="btn-secondary"
+                    style="margin-right: 0.5rem;">Cancelar</button>
+                <button type="submit" class="btn-primary">Salvar no Cofre</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Lógica do Modal ---
+    function openVaultModal() { document.getElementById('vaultModal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    window.onclick = function (event) {
+        if (event.target.classList.contains('modal-overlay')) {
+            event.target.classList.remove('open');
+        }
+    }
+
+    // --- Copiar Senha ---
+    function copyPassword() {
+        var copyText = document.getElementById("revealed-pass-text");
+        copyText.select();
+        copyText.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(copyText.value).then(() => {
+            alert("Senha copiada! 📋");
+        });
+    }
+
+    // --- Gerador de Senhas ---
+    function generatePassword() {
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+        let password = "";
+        for (let i = 0; i < 16; i++) {
+            password += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        const inputObs = document.getElementById("input-password");
+        inputObs.value = password;
+        checkStrength(password); // Atualiza força
+
+        // Efeito visual de tremor rápido para feedback
+        inputObs.style.borderColor = "var(--color-primary)";
+        setTimeout(() => inputObs.style.borderColor = "var(--border-color)", 300);
+    }
+
+    // --- Medidor de Força ---
+    function checkStrength(password) {
+        let strength = 0;
+        const bar = document.getElementById('strength-bar');
+        const text = document.getElementById('strength-text');
+
+        if (password.length > 5) strength++;
+        if (password.length > 10) strength++;
+        if (/[A-Z]/.test(password)) strength++;
+        if (/[0-9]/.test(password)) strength++;
+        if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+        let color = '#e5e7eb';
+        let status = '';
+        let width = '0%';
+
+        switch (strength) {
+            case 0:
+            case 1:
+                color = '#ef4444'; status = 'Muito Fraca'; width = '20%'; break;
+            case 2:
+                color = '#f59e0b'; status = 'Fraca'; width = '40%'; break;
+            case 3:
+                color = '#fbbf24'; status = 'Média'; width = '60%'; break;
+            case 4:
+                color = '#3b82f6'; status = 'Forte'; width = '80%'; break;
+            case 5:
+                color = '#10b981'; status = 'Super Segura 🔒'; width = '100%'; break;
+        }
+
+        if (password.length === 0) {
+            width = '0%'; status = '';
+        }
+
+        bar.style.width = width;
+        bar.style.backgroundColor = color;
+        text.textContent = status;
+        text.style.color = color;
+    }
+</script>
+{% endblock %}

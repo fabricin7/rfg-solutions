@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+
+{% block title %}Gerenciar Categorias{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Gerenciar Categorias</h1>
+    <p>Adicione ou remova as categorias do seu Cofre de Senhas.</p>
+</div>
+
+<div class="content-box">
+    <h2>Adicionar Nova Categoria</h2>
+    <form action="{{ url_for('categories.add_category') }}" method="POST" class="vault-form" style="max-width: 400px;">
+        <div class="form-group">
+            <label for="name">Nome da Categoria</label>
+            <input type="text" id="name" name="name">
+        </div>
+        <button type="submit" class="btn-primary">Salvar Categoria</button>
+    </form>
+</div>
+
+<div class="content-box">
+    <h2>Categorias Existentes</h2>
+    
+    <table class="vault-table" style="max-width: 600px;">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if categories %}
+                {% for category in categories %}
+                <tr>
+                    <td>{{ category.name }}</td>
+                    <td class="actions">
+                        <a href="{{ url_for('categories.delete_category', category_id=category.id) }}" class="btn-delete">
+                            Excluir
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="2">Você ainda não tem nenhuma categoria cadastrada.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

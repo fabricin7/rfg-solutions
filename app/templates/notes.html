@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+
+{% block title %}Bloco de Notas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Bloco de Notas</h1>
+        <p>Suas ideias, protegidas e organizadas.</p>
+    </div>
+    <button onclick="openNoteModal()" class="btn-primary">
+        + Criar Nota
+    </button>
+</div>
+
+<!-- Grid de Notas Interativas -->
+<div class="notes-grid">
+    {% if notes %}
+    {% for note in notes %}
+    <div class="note-card" onclick="toggleNote(this)">
+        <!-- Parte Visível (Frente) -->
+        <div class="note-visible">
+            <h3>{{ note.title }}</h3>
+            <span class="date">{{ note.created_at.strftime('%d/%m/%Y') }}</span>
+            <span style="font-size: 0.8rem; margin-top: 0.5rem; opacity: 0.7;">(Clique para ler)</span>
+        </div>
+
+        <!-- Parte Reveal (Conteúdo que sobe) -->
+        <div class="note-reveal" onclick="event.stopPropagation()">
+            <div class="note-content-text">{{ note.content | safe }}</div>
+            <div class="note-actions">
+                <button onclick="toggleNote(this.closest('.note-card'))" class="btn-secondary btn-small"
+                    style="margin-right: auto;">
+                    Fechar
+                </button>
+                <a href="{{ url_for('notes.delete_note', note_id=note.id) }}" class="btn-delete btn-small">
+                    Excluir
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 4rem;">
+        <h3>Nenhuma nota encontrada 📝</h3>
+        <p>Clique em "+ Criar Nota" para começar.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal de Nova Nota -->
+<div id="noteModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('noteModal')">&times;</button>
+        <h2>Nova Nota</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Escreva sua ideia.</p>
+
+        <form action="{{ url_for('notes.add_note') }}" method="POST">
+            <div class="form-group">
+                <label for="title">Título</label>
+                <input type="text" id="title" name="title" placeholder="Assunto principal..." required>
+            </div>
+            <div class="form-group">
+                <label for="content">Conteúdo</label>
+                <textarea id="content" name="content" rows="6" placeholder="Escreva aqui..." required></textarea>
+            </div>
+            <div style="text-align: right; margin-top: 1.5rem;">
+                <button type="button" onclick="closeModal('noteModal')" class="btn-secondary"
+                    style="margin-right: 0.5rem;">Cancelar</button>
+                <button type="submit" class="btn-primary">Salvar Nota</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function toggleNote(card) {
+        // Se clicar no card, abre. Se já aberto, pode fechar.
+        // A lógica de fechar pelo botão dentro usa stopPropagation no container reveal
+        // mas aqui permitimos fechar clicando no botão "Fechar".
+
+        // fecha outros abertos (opcional, para foco único)
+        document.querySelectorAll('.note-card.open').forEach(c => {
+            if (c !== card) c.classList.remove('open');
+        });
+
+        card.classList.toggle('open');
+    }
+
+    function openNoteModal() {
+        document.getElementById('noteModal').classList.add('open');
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('open');
+    }
+
+    window.onclick = function (event) {
+        if (event.target.classList.contains('modal-overlay')) {
+            event.target.classList.remove('open');
+        }
+    }
+</script>
+{% endblock %}

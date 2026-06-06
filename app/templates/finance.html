@@ -1,0 +1,662 @@
+{% extends "layout.html" %}
+
+{% block title %}Finanças - RFG Solutions{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --fin-primary: #FF416C;
+        --fin-secondary: #FF4B2B;
+        --fin-accent: #3b82f6;
+        --fin-gradient: linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%);
+        --glass-bg: rgba(255, 255, 255, 0.03);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --card-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+    }
+
+    .fin-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    /* Page Header com Navegação */
+    .fin-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.5rem;
+        padding: 0 1rem;
+    }
+
+    .month-nav {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        background: var(--glass-bg);
+        padding: 0.8rem 1.5rem;
+        border-radius: 20px;
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(10px);
+    }
+
+    .month-nav h1 {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin: 0;
+        min-width: 200px;
+        text-align: center;
+        letter-spacing: -0.5px;
+    }
+
+    .nav-arrow {
+        color: white;
+        text-decoration: none;
+        font-size: 1.2rem;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+    }
+
+    .nav-arrow:hover {
+        opacity: 1;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-fin {
+        padding: 0.8rem 1.5rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--glass-bg);
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-fin:hover {
+        transform: translateY(-3px);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-fin.primary {
+        background: var(--fin-gradient);
+        border: none;
+        box-shadow: 0 8px 15px rgba(255, 75, 43, 0.2);
+    }
+
+    .btn-fin.income {
+        border-color: #10b981;
+        color: #10b981;
+    }
+
+    .btn-fin.invest {
+        border-color: var(--fin-accent);
+        color: var(--fin-accent);
+    }
+
+    /* Cards de Resumo */
+    .fin-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .summary-card-premium {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 2rem;
+        backdrop-filter: blur(15px);
+        transition: all 0.4s;
+    }
+
+    .summary-card-premium:hover {
+        transform: translateY(-5px);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .summary-card-premium h2 {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+    }
+
+    .summary-card-premium .value {
+        font-size: 2.8rem;
+        font-weight: 800;
+        letter-spacing: -1px;
+    }
+
+    .card-income .value {
+        color: #10b981;
+    }
+
+    .card-debt .value {
+        color: #FF4B2B;
+    }
+
+    .card-surplus .value {
+        color: white;
+    }
+
+    .card-surplus.negative .value {
+        color: #ef4444;
+    }
+
+    /* Barra de Progresso Master */
+    .master-progress-box {
+        margin-bottom: 4rem;
+        background: var(--glass-bg);
+        padding: 1.5rem 2rem;
+        border-radius: 20px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        font-size: 1rem;
+    }
+
+    .progress-track-master {
+        height: 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 7px;
+        overflow: hidden;
+    }
+
+    .progress-fill-master {
+        height: 100%;
+        background: var(--fin-gradient);
+        border-radius: 7px;
+        transition: width 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 0 15px rgba(255, 75, 43, 0.3);
+    }
+
+    /* Grid de Categorias (Widgets) */
+    .fin-categories-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 2rem;
+    }
+
+    .category-widget {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 28px;
+        padding: 2rem;
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .category-widget:hover {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .widget-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .widget-head h3 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+
+    .widget-total {
+        font-size: 1.2rem;
+        font-weight: 700;
+        opacity: 0.9;
+    }
+
+    .expense-items-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+
+    .expense-item-row {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 1.2rem 1.5rem;
+        border-radius: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .expense-item-row:hover {
+        background: rgba(255, 255, 255, 0.07);
+        transform: scale(1.02);
+    }
+
+    .expense-item-row.is-paid {
+        opacity: 0.5;
+        background: rgba(16, 185, 129, 0.05);
+        border-color: rgba(16, 185, 129, 0.2);
+    }
+
+    .expense-item-row.is-paid .item-name {
+        text-decoration: line-through;
+    }
+
+    .item-name {
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .item-value {
+        font-weight: 700;
+        color: white;
+    }
+
+    .item-status-icon {
+        color: #10b981;
+        margin-left: 0.5rem;
+    }
+
+    /* Action Sheet */
+    .action-sheet-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(8px);
+        z-index: 3000;
+        align-items: flex-end;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .action-sheet {
+        background: #111;
+        width: 100%;
+        max-width: 500px;
+        border-radius: 30px 30px 0 0;
+        padding: 2.5rem 2rem;
+        transform: translateY(100%);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .action-sheet-overlay.active {
+        display: flex;
+        opacity: 1;
+    }
+
+    .action-sheet-overlay.active .action-sheet {
+        transform: translateY(0);
+    }
+
+    .action-title {
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 2rem;
+    }
+
+    .action-btn-fin {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.4rem;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+        color: white;
+        font-size: 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        margin-bottom: 1rem;
+        width: 100%;
+        text-align: left;
+    }
+
+    .action-btn-fin:hover {
+        background: rgba(255, 255, 255, 0.08);
+        transform: translateY(-2px);
+    }
+
+    .action-btn-fin.pay {
+        border-left: 6px solid #10b981;
+    }
+
+    .action-btn-fin.dup {
+        border-left: 6px solid var(--fin-accent);
+    }
+
+    .action-btn-fin.del {
+        border-left: 6px solid #ef4444;
+        color: #ef4444;
+    }
+
+    /* Modais Reestilizados */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(10px);
+        z-index: 4000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-overlay.open {
+        display: flex;
+    }
+
+    .form-input-fin {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 14px !important;
+        padding: 1.2rem !important;
+        color: white !important;
+        font-size: 1.1rem !important;
+        width: 100%;
+        margin-bottom: 1.5rem;
+    }
+
+    /* CORREÇÃO DO TEXTO SUMIDO AQUI: força as opções nativas do select a ficarem legíveis */
+    .form-input-fin option {
+        color: #000000 !important;
+        background-color: #ffffff !important;
+    }
+
+    .form-input-fin:focus {
+        border-color: var(--fin-secondary) !important;
+    }
+</style>
+
+<div class="fin-container">
+    <div class="fin-page-header">
+        <div class="month-nav">
+            <a href="{{ url_for('finance.dashboard', month=prev_month, year=prev_year) }}" class="nav-arrow">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            <h1>{{ month_name }} / {{ year }}</h1>
+            <a href="{{ url_for('finance.dashboard', month=next_month, year=next_year) }}" class="nav-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        </div>
+
+        <div class="header-actions">
+            <button onclick="openIncomeModal()" class="btn-fin income">
+                <i class="fas fa-wallet"></i> Rendas
+            </button>
+            <button onclick="openInvestModal()" class="btn-fin invest">
+                <i class="fas fa-chart-line"></i> Patrimônio
+            </button>
+            <button onclick="openModal()" class="btn-fin primary">
+                <i class="fas fa-plus-circle"></i> Nova Despesa
+            </button>
+        </div>
+    </div>
+
+    <div class="fin-summary-grid">
+        <div class="summary-card-premium card-income">
+            <h2>Rendas do Mês</h2>
+            <div class="value">R$ {{ "%.2f"|format(total_income)|replace('.', ',') }}</div>
+        </div>
+        <div class="summary-card-premium card-debt">
+            <h2>Total de Despesas</h2>
+            <div class="value">R$ {{ "%.2f"|format(total_debt)|replace('.', ',') }}</div>
+        </div>
+        <div class="summary-card-premium card-surplus {% if surplus < 0 %}negative{% endif %}">
+            <h2>Saldo Disponível</h2>
+            <div class="value">R$ {{ "%.2f"|format(surplus)|replace('.', ',') }}</div>
+        </div>
+    </div>
+
+    <div class="master-progress-box">
+        <div class="progress-meta">
+            <span>CONSUMO DA RENDA</span>
+            <span>
+                {% if total_income > 0 %}
+                {{ ((total_debt / total_income) * 100)|round|int }}%
+                {% else %}0%{% endif %}
+            </span>
+        </div>
+        <div class="progress-track-master">
+            <div class="progress-fill-master"
+                style="width: {% if total_income > 0 %}{{ (total_debt / total_income) * 100 }}{% else %}0{% endif %}%;">
+            </div>
+        </div>
+    </div>
+
+    <div class="fin-categories-grid">
+
+        <div class="category-widget" style="border-top: 5px solid var(--fin-accent);">
+            <div class="widget-head">
+                <h3 style="color: var(--fin-accent);"><i class="fas fa-gem"></i> Meus Ativos</h3>
+                <span class="widget-total">R$ {{ "%.2f"|format(total_invested)|replace('.', ',') }}</span>
+            </div>
+            <ul class="expense-items-list">
+                {% for inv in all_investments %}
+                <li class="expense-item-row"
+                    onclick="openEditInvestModal('{{ inv.id }}', '{{ inv.name }}', '{{ inv.amount }}')">
+                    <span class="item-name">{{ inv.name }}</span>
+                    <span class="item-value" style="color: var(--fin-accent);">R$ {{
+                        "%.2f"|format(inv.amount)|replace('.', ',') }}</span>
+                </li>
+                {% else %}
+                <li style="text-align: center; opacity: 0.5; padding: 2rem;">Nenhum ativo registrado.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% for cat_key, cat_data in expenses_by_category.items() %}
+        {% set cat_obj = ExpenseCategory[cat_key] %}
+        <div class="category-widget">
+            <div class="widget-head">
+                <h3>
+                    {% if cat_key == 'CARD' %}<i class="fas fa-credit-card"></i>
+                    {% elif cat_key == 'FIXED_COST' %}<i class="fas fa-home"></i>
+                    {% elif cat_key == 'SUBSCRIPTION' %}<i class="fas fa-play-circle"></i>
+                    {% elif cat_key == 'LOAN' %}<i class="fas fa-hand-holding-usd"></i>
+                    {% else %}<i class="fas fa-box"></i>{% endif %}
+                    {{ cat_obj.value }}
+                </h3>
+                <span class="widget-total">R$ {{ "%.2f"|format(cat_data.total)|replace('.', ',') }}</span>
+            </div>
+            <ul class="expense-items-list">
+                {% for item in cat_data['items'] %}
+                <li class="expense-item-row {% if item.is_paid %}is-paid{% endif %}"
+                    onclick="openExpenseActions('{{ item.id }}', '{{ item.description }}', {{ 'true' if item.is_paid else 'false' }})">
+                    <span class="item-name">
+                        {{ item.description }}
+                        {% if item.is_paid %}<i class="fas fa-check-circle item-status-icon"></i>{% endif %}
+                    </span>
+                    <span class="item-value">R$ {{ "%.2f"|format(item.amount)|replace('.', ',') }}</span>
+                </li>
+                {% else %}
+                <li style="text-align: center; opacity: 0.5; padding: 2rem;">Sem lançamentos.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+
+<div id="expenseActionOverlay" class="action-sheet-overlay" onclick="closeActions(event, 'expenseActionOverlay')">
+    <div class="action-sheet">
+        <div id="selectedExpenseName" class="action-title">Ações</div>
+        <div class="action-options">
+            <form id="payExpenseForm" method="POST">
+                <button type="submit" class="action-btn-fin pay">
+                    <i class="fas fa-check-double"></i> <span id="payActionLabel">Marcar como Pago</span>
+                </button>
+            </form>
+            <form id="duplicateExpenseForm" method="POST">
+                <button type="submit" class="action-btn-fin dup">
+                    <i class="fas fa-copy"></i> Duplicar p/ Próximo Mês
+                </button>
+            </form>
+            <form id="deleteExpenseForm" method="GET" onsubmit="return confirm('Excluir esta despesa?')">
+                <button type="submit" class="action-btn-fin del">
+                    <i class="fas fa-trash-alt"></i> Excluir Registro
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="expenseModal" class="modal-overlay" onclick="handleOutsideClick(event, 'expenseModal')">
+    <div class="modal-content">
+        <h2 style="margin-bottom: 2rem; font-weight: 800;">Nova Despesa</h2>
+        <form action="{{ url_for('finance.add_expense') }}" method="POST">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <label>Categoria</label>
+            <select name="category" class="form-input-fin" required>
+                <option value="CARD">Cartão de Crédito</option>
+                <option value="FIXED_COST">Conta Fixa</option>
+                <option value="SUBSCRIPTION">Assinatura</option>
+                <option value="LOAN">Empréstimo</option>
+                <option value="OTHER">Outras Despesas</option>
+            </select>
+            <label>Descrição</label>
+            <input type="text" name="description" class="form-input-fin" placeholder="Ex: Mercado, Netflix..." required>
+            <label>Valor (R$)</label>
+            <input type="number" name="amount" step="0.01" class="form-input-fin" placeholder="0.00" required>
+            <div style="display: flex; gap: 1rem;">
+                <button type="button" onclick="closeModal('expenseModal')" class="btn-fin"
+                    style="flex: 1; justify-content: center;">Cancelar</button>
+                <button type="submit" class="btn-fin primary"
+                    style="flex: 2; justify-content: center;">Adicionar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="incomeModal" class="modal-overlay" onclick="handleOutsideClick(event, 'incomeModal')">
+    <div class="modal-content">
+        <h2 style="margin-bottom: 2rem; font-weight: 800;">Configurar Renda</h2>
+        <form method="POST" action="{{ url_for('finance.update_income') }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <label>Salário Líquido</label>
+            <input type="number" step="0.01" name="salary" class="form-input-fin" value="{{ summary.salary }}">
+            <label>Renda Extra</label>
+            <input type="number" step="0.01" name="extra_income" class="form-input-fin"
+                value="{{ summary.extra_income }}">
+            <button type="submit" class="btn-fin primary" style="width: 100%; justify-content: center;">Salvar
+                Renda</button>
+        </form>
+    </div>
+</div>
+
+<div id="investModal" class="modal-overlay" onclick="handleOutsideClick(event, 'investModal')">
+    <div class="modal-content" style="border-color: var(--fin-accent);">
+        <h2 style="color: var(--fin-accent); margin-bottom: 2rem; font-weight: 800;">Novo Ativo</h2>
+        <form action="{{ url_for('finance.add_investment') }}" method="POST">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <label>Nome do Ativo</label>
+            <input type="text" name="name" class="form-input-fin" placeholder="Ex: CDB, Bitcoin..." required>
+            <label>Valor Atual (R$)</label>
+            <input type="number" name="amount" step="0.01" class="form-input-fin" placeholder="0.00" required>
+            <button type="submit" class="btn-fin primary"
+                style="width: 100%; background: var(--fin-accent); justify-content: center;">Salvar Ativo</button>
+        </form>
+    </div>
+</div>
+
+<div id="editInvestModal" class="modal-overlay" onclick="handleOutsideClick(event, 'editInvestModal')">
+    <div class="modal-content" style="border-color: var(--fin-accent);">
+        <h2 style="color: var(--fin-accent); margin-bottom: 2rem; font-weight: 800;">Editar Ativo</h2>
+        <form id="editInvestForm" method="POST">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <label>Nome</label>
+            <input type="text" id="edit_inv_name" name="name" class="form-input-fin" required>
+            <label>Valor (R$)</label>
+            <input type="number" id="edit_inv_amount" name="amount" step="0.01" class="form-input-fin" required>
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn-fin primary"
+                    style="flex: 2; background: var(--fin-accent); justify-content: center;">Atualizar</button>
+                <a id="deleteInvestBtn" href="#" class="btn-fin del"
+                    style="flex: 1; justify-content: center; border-color: #ef4444; color: #ef4444;">Excluir</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal() { document.getElementById('expenseModal').classList.add('open'); }
+    function openIncomeModal() { document.getElementById('incomeModal').classList.add('open'); }
+    function openInvestModal() { document.getElementById('investModal').classList.add('open'); }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function handleOutsideClick(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function openExpenseActions(id, name, isPaid) {
+        document.getElementById('selectedExpenseName').innerText = name;
+        document.getElementById('payActionLabel').innerText = isPaid ? "Marcar como Pendente" : "Marcar como Pago";
+
+        const baseUrl = "{{ url_for('finance.dashboard') }}";
+        const separator = baseUrl.endsWith('/') ? "" : "/";
+
+        document.getElementById('payExpenseForm').action = baseUrl + separator + "pay_expense/" + id;
+        document.getElementById('duplicateExpenseForm').action = baseUrl + separator + "duplicate_expense/" + id;
+        document.getElementById('deleteExpenseForm').action = baseUrl + separator + "delete_expense/" + id;
+
+        const overlay = document.getElementById('expenseActionOverlay');
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.classList.add('active'), 10);
+    }
+
+    function openEditInvestModal(id, name, amount) {
+        document.getElementById('edit_inv_name').value = name;
+        document.getElementById('edit_inv_amount').value = amount;
+
+        const baseUrl = "{{ url_for('finance.dashboard') }}";
+        const separator = baseUrl.endsWith('/') ? "" : "/";
+
+        document.getElementById('editInvestForm').action = baseUrl + separator + "edit_investment/" + id;
+        document.getElementById('deleteInvestBtn').href = baseUrl + separator + "delete_investment/" + id;
+        document.getElementById('editInvestModal').classList.add('open');
+    }
+
+    function closeActions(e, id) {
+        if (e.target.id === id || e.target.closest('.action-btn-fin')) {
+            const overlay = document.getElementById(id);
+            overlay.classList.remove('active');
+            setTimeout(() => overlay.style.display = 'none', 400);
+        }
+    }
+</script>
+{% endblock %}

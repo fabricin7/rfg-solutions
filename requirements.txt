@@ -1,0 +1,8 @@
+flask
+pywin32
+waitress
+flask-sqlalchemy
+flask-login
+flask-bcrypt
+pyinstaller
+ cryptography

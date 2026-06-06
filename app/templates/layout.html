@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} - RFG Solutions</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    {% if current_user.is_authenticated %}
+    <div class="main-layout">
+
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h3>RFG Solutions</h3>
+            </div>
+            <ul class="nav-links">
+                <li class="{% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('main.dashboard') }}">
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'notes.list_notes' %}active{% endif %}">
+                    <a href="{{ url_for('notes.list_notes') }}">
+                        <span>Notas</span>
+                    </a>
+                </li>
+
+                <li class="{% if request.endpoint == 'vault.list_entries' %}active{% endif %}">
+                    <a href="{{ url_for('vault.list_entries') }}">
+                        <span>Cofre de Senhas</span>
+                    </a>
+                </li>
+
+                <li class="{% if request.endpoint == 'finance.dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('finance.dashboard') }}">
+                        <span>Finanças</span>
+                    </a>
+                </li>
+
+                <li class="nav-item-disabled" style="opacity: 0.5; cursor: not-allowed;">
+                    <a href="#" onclick="return false;" style="pointer-events: none;">
+                        <span>Dívidas <i class="fas fa-lock" style="font-size: 0.8rem; margin-left: 5px;"></i></span>
+                    </a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <a href="{{ url_for('auth.logout') }}" class="btn-logout">Sair</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-wrapper">
+                {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% else %}
+    <div class="centered-layout">
+        {% block centered_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+</body>
+
+</html>
